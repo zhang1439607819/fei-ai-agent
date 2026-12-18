@@ -10,6 +10,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -54,6 +55,7 @@ public class KnowledgeBaseService {
     private final Map<String, String> hashToDocId = new ConcurrentHashMap<>();
     private final Map<String, List<KnowledgeChunk>> docChunks = new ConcurrentHashMap<>();
 
+    @Autowired
     public KnowledgeBaseService(AgentProperties properties,
                                 MarkdownChunker chunker,
                                 Bm25Index bm25Index,

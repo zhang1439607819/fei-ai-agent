@@ -2,6 +2,7 @@ package com.example.feiaiagent.agent;
 
 import com.example.feiaiagent.config.AgentProperties;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
@@ -62,6 +63,7 @@ public class RunCoordinator {
         }
     }
 
+    @Autowired
     public RunCoordinator(AgentProperties properties,
                           ObjectProvider<StringRedisTemplate> redisTemplateProvider) {
         int maxRuns = Math.max(2, properties.getOrchestrator().getMaxConcurrentRuns());

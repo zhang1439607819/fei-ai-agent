@@ -9,6 +9,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
@@ -38,6 +39,7 @@ public class ContextCompactionService {
             int savedTokens
     ) {}
 
+    @Autowired
     public ContextCompactionService(AgentProperties properties,
                                     SessionStore sessionStore,
                                     ObjectProvider<ChatModel> chatModelProvider) {

@@ -8,6 +8,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +45,7 @@ public class HybridSessionStore implements SessionStore {
     private final Map<String, List<RunAuditRecord>> memRuns = new ConcurrentHashMap<>();
     private final AtomicLong memMessageSeq = new AtomicLong(1);
 
+    @Autowired
     public HybridSessionStore(AgentProperties properties,
                               ObjectProvider<JdbcTemplate> jdbcTemplateProvider,
                               ObjectProvider<StringRedisTemplate> redisTemplateProvider) {
