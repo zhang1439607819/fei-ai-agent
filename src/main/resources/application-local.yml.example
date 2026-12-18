@@ -1,0 +1,21 @@
+# Copy to application-local.yml for local development (never commit real secrets).
+spring:
+  application:
+    name: fei-ai-agent
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/fei_ai_agent
+    username: ${POSTGRES_USER:fei_agent}
+    password: ${POSTGRES_PASSWORD:fei_agent_dev}
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+  ai:
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY}
+      chat:
+        options:
+          model: qwen-plus
+
+search-api:
+  api-key: ${SEARCH_API_KEY:}

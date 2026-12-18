@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: image-search-mcp-server
+  profiles:
+    # 可以选择stdio或者sse
+    active: sse
+
+server:
+  port: 8127

@@ -1,0 +1,47 @@
+### Local secrets & runtime artifacts ###
+application-local.yml
+/deploy/*.env
+/deploy/*.env.local
+tmp/
+file/
+output/
+*.docx
+.DS_Store
+
+### Build outputs ###
+HELP.md
+target/
+image-search-mcp-server/target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+fei-ai-agent-frontend/node_modules/
+fei-ai-agent-frontend/dist/
+
+### STS / Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/

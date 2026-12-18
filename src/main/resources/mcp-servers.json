@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "amap-maps": {
+      "command": "npx",
+      "args": ["-y", "@amap/amap-maps-mcp-server"],
+      "env": {
+        "AMAP_MAPS_API_KEY": "${AMAP_MAPS_API_KEY}"
+      }
+    },
+    "image-search": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "./image-search-mcp-server/target/image-search-mcp-server-0.0.1-SNAPSHOT.jar",
+        "--spring.profiles.active=stdio",
+        "--spring.main.banner-mode=off",
+        "--logging.level.root=OFF"
+      ],
+      "env": {}
+    }
+  }
+}

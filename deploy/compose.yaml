@@ -1,0 +1,73 @@
+# Complete Java backend stack: PostgreSQL (pgvector) + Redis + Backend + Frontend
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fei_ai_agent}
+      POSTGRES_USER: ${POSTGRES_USER:-fei_agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fei_agent_dev}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fei_agent} -d ${POSTGRES_DB:-fei_ai_agent}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: fei-ai-agent:local
+    env_file: ./sae.env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fei_ai_agent}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-fei_agent}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-fei_agent_dev}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      AGENT_STORAGE_MODE: postgres
+      AGENT_REDIS_ENABLED: "true"
+      AGENT_RAG_VECTOR_STORE: pgvector
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - artifacts:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      BACKEND_ORIGIN: http://backend:8123
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  artifacts:

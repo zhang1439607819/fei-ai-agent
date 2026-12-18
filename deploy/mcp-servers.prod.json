@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "image-search": {
+      "command": "java",
+      "args": [
+        "-Xmx192m", "-jar", "/opt/mcp/image-search.jar",
+        "--spring.profiles.active=stdio",
+        "--spring.main.banner-mode=off",
+        "--logging.level.root=OFF"
+      ],
+      "env": {}
+    }
+  }
+}

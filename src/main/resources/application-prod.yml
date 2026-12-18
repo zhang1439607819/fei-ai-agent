@@ -1,0 +1,57 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/fei_ai_agent}
+    username: ${SPRING_DATASOURCE_USERNAME:fei_agent}
+    password: ${SPRING_DATASOURCE_PASSWORD:fei_agent_dev}
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:127.0.0.1}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 2s
+  ai:
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY}
+      chat:
+        options:
+          model: ${CHAT_MODEL:qwen-plus}
+    mcp:
+      client:
+        enabled: ${MCP_ENABLED:false}
+        initialized: false
+        request-timeout: 15s
+        toolcallback:
+          enabled: false
+        stdio:
+          servers-configuration: ${MCP_SERVERS_CONFIGURATION:classpath:mcp-servers.json}
+
+search-api:
+  api-key: ${SEARCH_API_KEY:}
+
+server:
+  address: 0.0.0.0
+  port: ${SERVER_PORT:8123}
+  shutdown: graceful
+  servlet:
+    context-path: /api
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+knife4j:
+  enable: false
+
+agent:
+  rag:
+    bootstrap-enabled: ${RAG_BOOTSTRAP_ENABLED:true}
+    vector-store: ${AGENT_RAG_VECTOR_STORE:pgvector}
+  tools:
+    terminal-enabled: false
+    file-operation-enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.example.feiaiagent.advisor.MyLoggerAdvisor: WARN
+    com.example.feiaiagent.agent.ToolCallAgent: INFO

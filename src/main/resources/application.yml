@@ -1,0 +1,74 @@
+spring:
+  application:
+    name: fei-ai-agent
+  profiles:
+    active: local
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:127.0.0.1}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 2s
+  ai:
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1536
+        max-document-batch-size: 10000
+    mcp:
+      client:
+        enabled: ${MCP_ENABLED:true}
+        # Discovery is managed in the background by OptionalMcpTools.
+        initialized: false
+        request-timeout: 15s
+        toolcallback:
+          enabled: false
+        stdio:
+          servers-configuration: classpath:mcp-servers.json
+
+server:
+  port: 8123
+  servlet:
+    context-path: /api
+
+agent:
+  orchestrator:
+    max-steps: 15
+    planning-enabled: true
+    parallel-tool-execution: true
+    tool-timeout-seconds: 15
+    max-concurrent-runs: 16
+    loop-repeat-threshold: 2
+  memory:
+    window-size: 10
+    max-context-tokens: 6000
+    max-tool-output-chars: 2500
+    redis-ttl-minutes: 60
+  rag:
+    bootstrap-enabled: ${RAG_BOOTSTRAP_ENABLED:true}
+    vector-store: ${AGENT_RAG_VECTOR_STORE:memory}
+    chunk-size: 500
+    chunk-overlap: 80
+    top-k: 5
+    rrf-k: 60
+    vector-weight: 1.0
+    bm25-weight: 1.0
+  tools:
+    terminal-enabled: false
+    file-operation-enabled: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.example.feiaiagent.controller
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
