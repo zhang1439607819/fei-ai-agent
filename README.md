@@ -1,6 +1,41 @@
 # Fei AI Agent — 企业级知识与任务执行智能体平台
 
-基于 **Java 21 · Spring Boot 3.5 · Spring AI · PostgreSQL (pgvector) · Redis · Vue 3 · Docker** 构建的企业级 AI Agent 平台，面向私有知识库问答、多源资料调研与可核实方案交付。
+基于 **Java 21 · Spring Boot 3.5 · Spring AI · PostgreSQL (pgvector) · Redis · MCP · Vue 3 · Docker** 构建的企业级 AI Agent 平台，面向私有知识库问答、多源资料调研与可核实方案交付。
+
+## 执行架构流程图
+
+```mermaid
+flowchart TD
+    U["1. 用户输入任务 (Vue 3 工作台)"] --> N["Nginx 无缓冲反向代理 (SSE)"]
+    N --> C["AiController 创建 SseEmitter"]
+    C --> RC["RunCoordinator: Semaphore 并发限流 + 签发 runId / CancelToken"]
+    RC --> POOL["提交至独立有界线程池 agentTaskExecutor"]
+
+    subgraph CTX["上下文工程与任务规划"]
+        POOL --> MEM["HybridSessionStore: Redis 缓存 / PostgreSQL 读取多轮历史"]
+        MEM --> COMP["ContextCompactionService: 超窗压缩为 Rolling Summary"]
+        COMP --> ROUTE{"TaskPlanner 复杂度判断"}
+        ROUTE -- "简单问询 / 闲聊" --> THINK
+        ROUTE -- "复合任务" --> PLAN["生成结构化 TaskPlan 并推送 SSE plan 事件"]
+        PLAN --> THINK
+    end
+
+    subgraph LOOP["ReAct 并发执行循环 (受 CancelToken 与 maxSteps 保护)"]
+        THINK["think(): 流式调用 LLM，实时推送 text 增量"] --> NEED{"是否调用工具?"}
+        NEED -- "是" --> PAR["act() -> ParallelToolExecutor: 独立线程池并发 + 单工具 15s 超时"]
+        PAR --> GUARD["LoopDetector 防死循环 + ResilientToolCallback 会话级熔断"]
+        GUARD --> TOOLS["执行工具: Agentic RAG(pgvector+BM25+RRF) / 联网与MCP / 生成PDF"]
+        TOOLS --> TRUNC["ToolOutputTruncator: 超长输出落盘归档并裁剪上下文"]
+        TRUNC --> UPD["更新 TaskPlan 进度，推送 tool / plan 事件"]
+        UPD --> CANCEL{"用户是否点击停止?"}
+        CANCEL -- "否" --> THINK
+        CANCEL -- "是 (Redis 跨实例标记)" --> STOP["Disposable 中断上游流，状态置为 CANCELLED"]
+    end
+
+    NEED -- "否 / 调用 doTerminate" --> SAVE["持久化消息与审计至 PG，删除 Redis 缓存"]
+    STOP --> SAVE
+    SAVE --> DONE["推送 metrics 指标与 PDF 下载卡片，释放并发许可并结束 SSE"]
+```
 
 ## 核心架构特性
 
@@ -17,8 +52,17 @@
 
 3. **Agentic RAG 双路混合检索与引用溯源**
    - **结构化分块与去重**：`MarkdownChunker` 按 `# / ## / ###` 标题层级保留章节面包屑并带重叠窗口切分，基于 SHA-256 防止重复入库。
-   - **pgvector + Okapi BM25 + RRF 融合**：结合 HNSW 余弦向量检索与自研中英双语 Okapi BM25 倒排索引，通过 RRF（$k=60$）融合重排；向量服务不可用时自动降级至 BM25 单路检索。
+   - **pgvector + Okapi BM25 + RRF 融合**：结合 HNSW 余弦向量检索与自研中英双语 Okapi BM25 倒排索引，通过 RRF（`k = 60`）融合重排；向量服务不可用时自动降级至 BM25 单路检索。
    - **Agentic 工具集成**：封装 `searchKnowledgeBase` 工具注册给主 Agent，支持按需自主检索并强制输出 `[KB-n][文档名 > 章节]` 引用来源。
+
+## 离线基准测试实测指标（22/22 全量通过）
+
+| 评估维度 | 实测指标 | 复现测试类 |
+|---|---|---|
+| 多工具并发加速 | 3 路 250ms 工具并行耗时 **255 ms**（较串行 750ms 降低约 **66%**），单工具 1s 超时隔离 | `OrchestrationAndConcurrencyTest` |
+| 上下文输出裁剪 | 9,755 字符网页抓取裁剪至 1,197 字符，单次节省 **4,673 tokens（88.5%）** | `ContextEngineeringTest` |
+| 混合检索精度 | 技术术语+语义基准集 `Hybrid(RRF)` 达 **Recall@3 = 6/6（100%）、MRR@3 = 1.000**，支持向量故障降级 BM25 | `HybridRetrievalBenchmarkTest` |
+| 流式与容错回归 | 覆盖无 MCP 降级、PDF 交付守卫、防路径穿越下载与流式不提前终止 | `StreamAgentRegressionTest` / `ToolFallbackTest` |
 
 ## 本地全栈启动（Docker Compose）
 
